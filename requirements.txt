@@ -1,0 +1,8 @@
+torch
+diffusers>=0.31
+transformers
+accelerate
+safetensors
+pillow
+rembg[gpu]
+onnxruntime-gpu
