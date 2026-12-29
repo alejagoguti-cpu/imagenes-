@@ -62,7 +62,12 @@
 
 <dialog id="ajustes">
   <h2 style="margin-top:0">Ajustes</h2>
-  <label for="token">Token de Hugging Face</label>
+  <label for="proveedor">Generador</label>
+  <select id="proveedor" style="width:100%;padding:10px;font-size:1rem">
+    <option value="pollinations">Gratis, sin token (Pollinations)</option>
+    <option value="hf">Hugging Face (necesita token gratuito)</option>
+  </select>
+  <label for="token">Token de Hugging Face (solo si eliges Hugging Face)</label>
   <input type="password" id="token" placeholder="hf_…" autocomplete="off">
   <small>Se guarda solo en este dispositivo. Créalo gratis en huggingface.co/settings/tokens (permiso «Inference»).</small>
   <label for="modelo">Modelo</label>
@@ -83,6 +88,7 @@ const DEFAULTS = {
   modelo: "black-forest-labs/FLUX.1-schnell",
   estilo: "flat vector illustration, pop art sticker style, thick black outline, flat colors with simple soft shading, clean cartoon look, single object, centered, plain pure white background, no shadow",
   tolerancia: 30,
+  proveedor: "pollinations",
 };
 const TRADUCCION = {
   naranja:"orange", zanahoria:"carrot", tomate:"tomato", aguacate:"avocado", "brócoli":"broccoli", brocoli:"broccoli",
@@ -124,10 +130,17 @@ async function quitarFondo(blob, tol) {
 }
 
 async function generar(nombre) {
-  const token = cfg("token");
-  if (!token) { $("ajustes").showModal(); throw new Error("Falta el token (ajustes ⚙️)"); }
   const sujeto = TRADUCCION[nombre.toLowerCase()] ?? nombre;
   const prompt = `${sujeto}, ${cfg("estilo")}`;
+  if (cfg("proveedor") === "pollinations") {
+    // Gratis y sin token ni registro.
+    const url = `https://image.pollinations.ai/prompt/${encodeURIComponent(prompt)}?model=flux&width=1024&height=1024&nologo=true&seed=${Math.floor(Math.random()*1e6)}`;
+    const r = await fetch(url);
+    if (!r.ok) throw new Error(`Error ${r.status}. Prueba de nuevo en unos segundos.`);
+    return r.blob();
+  }
+  const token = cfg("token");
+  if (!token) { $("ajustes").showModal(); throw new Error("Falta el token (ajustes ⚙️)"); }
   const r = await fetch(`https://router.huggingface.co/hf-inference/models/${cfg("modelo")}`, {
     method: "POST",
     headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json", Accept: "image/png" },
@@ -168,17 +181,17 @@ $("compartir").onclick = async () => {
 
 // Ajustes
 $("abrirAjustes").onclick = () => {
-  $("token").value = cfg("token") ?? ""; $("modelo").value = cfg("modelo"); $("estilo").value = cfg("estilo");
+  $("proveedor").value = cfg("proveedor"); $("token").value = cfg("token") ?? ""; $("modelo").value = cfg("modelo"); $("estilo").value = cfg("estilo");
   $("tolerancia").value = cfg("tolerancia"); $("tolVal").textContent = cfg("tolerancia");
   $("ajustes").showModal();
 };
 $("tolerancia").oninput = () => $("tolVal").textContent = $("tolerancia").value;
 $("cerrar").onclick = () => {
-  guardar("token", $("token").value.trim()); guardar("modelo", $("modelo").value.trim());
+  guardar("proveedor", $("proveedor").value); guardar("token", $("token").value.trim()); guardar("modelo", $("modelo").value.trim());
   guardar("estilo", $("estilo").value.trim()); guardar("tolerancia", $("tolerancia").value);
   $("ajustes").close();
 };
-$("restablecer").onclick = () => { ["modelo","estilo","tolerancia"].forEach(k => localStorage.removeItem(k)); $("abrirAjustes").click(); };
+$("restablecer").onclick = () => { ["modelo","estilo","tolerancia","proveedor"].forEach(k => localStorage.removeItem(k)); $("abrirAjustes").click(); };
 </script>
 </body>
 </html>

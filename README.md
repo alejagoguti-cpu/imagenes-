@@ -10,7 +10,7 @@ y las guarda como **PNG con fondo transparente**.
 La app quedará en `https://alejagoguti-cpu.github.io/imagenes-/`. Ábrela en el móvil y usa
 *Compartir → Añadir a pantalla de inicio* para tenerla como una app.
 
-**Primer uso:** toca ⚙️ y pega tu token gratuito de Hugging Face (huggingface.co/settings/tokens). Se guarda solo en tu dispositivo.
+**Es gratis y no necesita cuenta ni token:** por defecto usa Pollinations. Si prefieres Hugging Face, elige ese generador en ⚙️ y pega tu token gratuito (huggingface.co/settings/tokens); se guarda solo en tu dispositivo.
 El fondo se quita en el propio móvil (relleno del blanco exterior), sin servicios extra.
 
 ## 💻 Versión local con tus referencias (GPU)
