@@ -3,6 +3,18 @@
 Genera ilustraciones de vegetales en estilo **pop art flat** (contorno negro grueso, colores planos)
 y las guarda como **PNG con fondo transparente**.
 
+## 📱 App web (para el móvil)
+`index.html` es una app que funciona en el navegador del móvil: escribes «naranja», tocas **Crear** y obtienes el PNG sin fondo.
+
+**Activarla (una sola vez):** en GitHub, *Settings → Pages → Branch: `main` / carpeta `/ (root)` → Save*.
+La app quedará en `https://alejagoguti-cpu.github.io/imagenes-/`. Ábrela en el móvil y usa
+*Compartir → Añadir a pantalla de inicio* para tenerla como una app.
+
+**Primer uso:** toca ⚙️ y pega tu token gratuito de Hugging Face (huggingface.co/settings/tokens). Se guarda solo en tu dispositivo.
+El fondo se quita en el propio móvil (relleno del blanco exterior), sin servicios extra.
+
+## 💻 Versión local con tus referencias (GPU)
+
 ```bash
 pip install -r requirements.txt
 python generar.py naranja

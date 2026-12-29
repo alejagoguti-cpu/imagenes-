@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ff7a1a">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg">
+<title>Vegetales pop art</title>
+<style>
+  :root { --naranja:#ff7a1a; --tinta:#1b1b1b; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, sans-serif; background:#fff8ee; color:var(--tinta);
+         padding: env(safe-area-inset-top) 16px env(safe-area-inset-bottom); }
+  main { max-width: 520px; margin: 0 auto; padding: 20px 0 40px; }
+  header { display:flex; justify-content:space-between; align-items:center; }
+  h1 { font-size: 1.5rem; margin: 0; }
+  button { font: inherit; cursor: pointer; }
+  .icono { background:none; border:0; font-size:1.5rem; }
+  form { display:flex; gap:8px; margin: 18px 0; }
+  input[type=text], input[type=password] { flex:1; min-width:0; font: inherit; font-size:1.1rem; padding:14px;
+         border:3px solid var(--tinta); border-radius:14px; background:#fff; }
+  .principal { background:var(--naranja); color:#fff; border:3px solid var(--tinta); border-radius:14px;
+         padding: 0 18px; font-weight:700; box-shadow: 3px 3px 0 var(--tinta); }
+  .principal:disabled { opacity:.6; }
+  .lienzo { aspect-ratio:1; border:3px solid var(--tinta); border-radius:18px; display:grid; place-items:center;
+         background: repeating-conic-gradient(#eee 0 25%, #fff 0 50%) 0 0/20px 20px; overflow:hidden; }
+  .lienzo img { width:100%; height:100%; object-fit:contain; }
+  .estado { text-align:center; margin:10px 0; min-height:1.4em; }
+  .acciones { display:flex; gap:8px; }
+  .acciones button { flex:1; padding:12px; border:3px solid var(--tinta); border-radius:14px; background:#fff; font-weight:600; }
+  .galeria { display:grid; grid-template-columns: repeat(3, 1fr); gap:8px; margin-top:20px; }
+  .galeria img { width:100%; aspect-ratio:1; object-fit:contain; border:2px solid var(--tinta); border-radius:10px;
+         background: repeating-conic-gradient(#eee 0 25%, #fff 0 50%) 0 0/12px 12px; cursor:pointer; }
+  dialog { border:3px solid var(--tinta); border-radius:18px; max-width:92vw; width:420px; }
+  dialog label { display:block; margin:12px 0 4px; font-weight:600; }
+  dialog input { width:100%; padding:10px; font-size:1rem; }
+  dialog small { color:#555; }
+  .fila { display:flex; gap:8px; margin-top:16px; justify-content:flex-end; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>🥕 Vegetales pop art</h1>
+    <button class="icono" id="abrirAjustes" aria-label="Ajustes">⚙️</button>
+  </header>
+
+  <form id="form">
+    <input type="text" id="vegetal" placeholder="naranja, aguacate…" autocomplete="off" autocapitalize="none" required>
+    <button class="principal" id="generar">Crear</button>
+  </form>
+
+  <div class="lienzo"><img id="resultado" alt="" hidden></div>
+  <div class="estado" id="estado"></div>
+  <div class="acciones" id="acciones" hidden>
+    <button id="descargar">⬇️ Guardar PNG</button>
+    <button id="compartir">📤 Compartir</button>
+  </div>
+  <div class="galeria" id="galeria"></div>
+</main>
+
+<dialog id="ajustes">
+  <h2 style="margin-top:0">Ajustes</h2>
+  <label for="token">Token de Hugging Face</label>
+  <input type="password" id="token" placeholder="hf_…" autocomplete="off">
+  <small>Se guarda solo en este dispositivo. Créalo gratis en huggingface.co/settings/tokens (permiso «Inference»).</small>
+  <label for="modelo">Modelo</label>
+  <input type="text" id="modelo">
+  <label for="estilo">Estilo (se añade a lo que escribas)</label>
+  <input type="text" id="estilo">
+  <label for="tolerancia">Tolerancia del fondo blanco: <span id="tolVal"></span></label>
+  <input type="range" id="tolerancia" min="5" max="80">
+  <div class="fila">
+    <button id="restablecer" type="button">Restablecer</button>
+    <button class="principal" id="cerrar" type="button" style="padding:10px 18px">Listo</button>
+  </div>
+</dialog>
+
+<script>
+const $ = id => document.getElementById(id);
+const DEFAULTS = {
+  modelo: "black-forest-labs/FLUX.1-schnell",
+  estilo: "flat vector illustration, pop art sticker style, thick black outline, flat colors with simple soft shading, clean cartoon look, single object, centered, plain pure white background, no shadow",
+  tolerancia: 30,
+};
+const TRADUCCION = {
+  naranja:"orange", zanahoria:"carrot", tomate:"tomato", aguacate:"avocado", "brócoli":"broccoli", brocoli:"broccoli",
+  brocolini:"broccolini", remolacha:"beetroot", cebolla:"onion", ajo:"garlic", pimiento:"bell pepper",
+  berenjena:"eggplant", "calabacín":"zucchini", calabacin:"zucchini", calabaza:"pumpkin", pepino:"cucumber",
+  lechuga:"lettuce", espinaca:"spinach", patata:"potato", papa:"potato", "maíz":"corn", maiz:"corn",
+  "champiñón":"mushroom", "limón":"lemon", limon:"lemon", manzana:"apple", fresa:"strawberry",
+  "plátano":"banana", platano:"banana", uva:"grapes", "piña":"pineapple", topinambur:"jerusalem artichoke",
+  jengibre:"ginger root", coliflor:"cauliflower", apio:"celery", puerro:"leek", "rábano":"radish",
+  rabano:"radish", guisantes:"peas", chile:"chili pepper",
+};
+const cfg = k => localStorage.getItem(k) ?? DEFAULTS[k];
+const guardar = (k, v) => localStorage.setItem(k, v);
+
+let ultimoBlob = null, ultimoNombre = "vegetal";
+
+// Quita el fondo blanco: rellena desde los bordes los píxeles casi blancos.
+// Los blancos de dentro (rodeados por el contorno negro) se conservan.
+async function quitarFondo(blob, tol) {
+  const bmp = await createImageBitmap(blob);
+  const c = document.createElement("canvas"); c.width = bmp.width; c.height = bmp.height;
+  const ctx = c.getContext("2d", { willReadFrequently: true });
+  ctx.drawImage(bmp, 0, 0);
+  const img = ctx.getImageData(0, 0, c.width, c.height), d = img.data, w = c.width, h = c.height;
+  const limite = 255 - tol;
+  const esFondo = i => d[i] >= limite && d[i+1] >= limite && d[i+2] >= limite;
+  const visto = new Uint8Array(w * h), pila = [];
+  const empujar = (x, y) => { const p = y*w + x; if (!visto[p] && esFondo(p*4)) { visto[p] = 1; pila.push(p); } };
+  for (let x = 0; x < w; x++) { empujar(x, 0); empujar(x, h-1); }
+  for (let y = 0; y < h; y++) { empujar(0, y); empujar(w-1, y); }
+  while (pila.length) {
+    const p = pila.pop(), x = p % w, y = (p / w) | 0;
+    d[p*4+3] = 0;
+    if (x > 0) empujar(x-1, y); if (x < w-1) empujar(x+1, y);
+    if (y > 0) empujar(x, y-1); if (y < h-1) empujar(x, y+1);
+  }
+  ctx.putImageData(img, 0, 0);
+  return new Promise(r => c.toBlob(r, "image/png"));
+}
+
+async function generar(nombre) {
+  const token = cfg("token");
+  if (!token) { $("ajustes").showModal(); throw new Error("Falta el token (ajustes ⚙️)"); }
+  const sujeto = TRADUCCION[nombre.toLowerCase()] ?? nombre;
+  const prompt = `${sujeto}, ${cfg("estilo")}`;
+  const r = await fetch(`https://router.huggingface.co/hf-inference/models/${cfg("modelo")}`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json", Accept: "image/png" },
+    body: JSON.stringify({ inputs: prompt }),
+  });
+  if (!r.ok) throw new Error(`Error ${r.status}: ${(await r.text()).slice(0, 160)}`);
+  return r.blob();
+}
+
+$("form").addEventListener("submit", async e => {
+  e.preventDefault();
+  const nombre = $("vegetal").value.trim();
+  if (!nombre) return;
+  $("generar").disabled = true; $("estado").textContent = "Creando… (puede tardar unos segundos)";
+  try {
+    const crudo = await generar(nombre);
+    $("estado").textContent = "Quitando el fondo…";
+    ultimoBlob = await quitarFondo(crudo, +cfg("tolerancia"));
+    ultimoNombre = nombre.toLowerCase().replace(/\s+/g, "_");
+    const url = URL.createObjectURL(ultimoBlob);
+    $("resultado").src = url; $("resultado").hidden = false; $("acciones").hidden = false;
+    const mini = new Image(); mini.src = url; mini.title = nombre;
+    mini.onclick = () => { $("resultado").src = url; };
+    $("galeria").prepend(mini);
+    $("estado").textContent = "¡Listo!";
+  } catch (err) { $("estado").textContent = "⚠️ " + err.message; }
+  $("generar").disabled = false;
+});
+
+$("descargar").onclick = () => {
+  const a = document.createElement("a"); a.href = $("resultado").src; a.download = `${ultimoNombre}.png`; a.click();
+};
+$("compartir").onclick = async () => {
+  const file = new File([ultimoBlob], `${ultimoNombre}.png`, { type: "image/png" });
+  if (navigator.canShare?.({ files: [file] })) await navigator.share({ files: [file] });
+  else $("descargar").click();
+};
+
+// Ajustes
+$("abrirAjustes").onclick = () => {
+  $("token").value = cfg("token") ?? ""; $("modelo").value = cfg("modelo"); $("estilo").value = cfg("estilo");
+  $("tolerancia").value = cfg("tolerancia"); $("tolVal").textContent = cfg("tolerancia");
+  $("ajustes").showModal();
+};
+$("tolerancia").oninput = () => $("tolVal").textContent = $("tolerancia").value;
+$("cerrar").onclick = () => {
+  guardar("token", $("token").value.trim()); guardar("modelo", $("modelo").value.trim());
+  guardar("estilo", $("estilo").value.trim()); guardar("tolerancia", $("tolerancia").value);
+  $("ajustes").close();
+};
+$("restablecer").onclick = () => { ["modelo","estilo","tolerancia"].forEach(k => localStorage.removeItem(k)); $("abrirAjustes").click(); };
+</script>
+</body>
+</html>

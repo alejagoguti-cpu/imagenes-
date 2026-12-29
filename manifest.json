@@ -1,0 +1,9 @@
+{
+  "name": "Vegetales pop art",
+  "short_name": "Pop art",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#fff8ee",
+  "theme_color": "#ff7a1a",
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}
