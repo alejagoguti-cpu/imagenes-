@@ -64,6 +64,7 @@
   <h2 style="margin-top:0">Ajustes</h2>
   <label for="proveedor">Generador</label>
   <select id="proveedor" style="width:100%;padding:10px;font-size:1rem">
+    <option value="horde">AI Horde (gratis, sin cuenta, cola larga)</option>
     <option value="hf">Hugging Face (token gratuito)</option>
     <option value="pollinations">Pollinations (ahora de pago, no funciona)</option>
   </select>
@@ -129,6 +130,36 @@ async function quitarFondo(blob, tol) {
   return new Promise(r => c.toBlob(r, "image/png"));
 }
 
+// AI Horde: red comunitaria gratuita, sin cuenta (clave anónima). Puede haber cola.
+async function generarHorde(prompt) {
+  const H = "https://aihorde.net/api/v2";
+  const cab = { apikey: cfg("hordeKey") || "0000000000", "Content-Type": "application/json" };
+  const r = await fetch(`${H}/generate/async`, {
+    method: "POST", headers: cab,
+    body: JSON.stringify({
+      prompt: prompt + " ### photo, realistic, 3d, shadow, text, watermark, background, multiple objects",
+      params: { width: 512, height: 512, steps: 25, n: 1, cfg_scale: 7, sampler_name: "k_euler_a" },
+      nsfw: false, censor_nsfw: true, r2: false, slow_workers: true,
+    }),
+  });
+  if (!r.ok) throw new Error(`AI Horde ${r.status}: ${(await r.text()).slice(0, 160)}`);
+  const { id } = await r.json();
+  const inicio = Date.now();
+  while (Date.now() - inicio < 5 * 60_000) {
+    await new Promise(res => setTimeout(res, 3000));
+    const c = await (await fetch(`${H}/generate/check/${id}`)).json();
+    if (c.faulted) throw new Error("AI Horde falló, inténtalo de nuevo");
+    if (c.done) break;
+    $("estado").textContent = c.queue_position != null
+      ? `En cola (puesto ${c.queue_position}, ~${c.wait_time}s)…` : "Creando…";
+  }
+  const st = await (await fetch(`${H}/generate/status/${id}`)).json();
+  const img = st.generations?.[0]?.img;
+  if (!img) throw new Error("AI Horde no devolvió imagen (cola larga). Inténtalo otra vez.");
+  const resp = await fetch(img.startsWith("http") ? img : `data:image/webp;base64,${img}`);
+  return resp.blob();
+}
+
 async function generar(nombre) {
   const sujeto = TRADUCCION[nombre.toLowerCase()] ?? nombre;
   const prompt = `${sujeto}, ${cfg("estilo")}`;
@@ -139,6 +170,7 @@ async function generar(nombre) {
     if (!r.ok) throw new Error(`Error ${r.status}. Prueba de nuevo en unos segundos.`);
     return r.blob();
   }
+  if (cfg("proveedor") === "horde") return generarHorde(prompt);
   const token = cfg("token");
   if (!token) { $("ajustes").showModal(); throw new Error("Falta el token (ajustes ⚙️)"); }
   // 503 = el modelo se está cargando o está saturado: reintenta y, si sigue, prueba otro modelo.

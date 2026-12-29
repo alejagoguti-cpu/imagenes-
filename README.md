@@ -10,7 +10,7 @@ y las guarda como **PNG con fondo transparente**.
 La app quedará en `https://alejagoguti-cpu.github.io/imagenes-/`. Ábrela en el móvil y usa
 *Compartir → Añadir a pantalla de inicio* para tenerla como una app.
 
-**Primer uso:** toca ⚙️ y pega tu token gratuito de Hugging Face (huggingface.co/settings/tokens); se guarda solo en tu dispositivo. (Pollinations ya exige pago, por eso no es el predeterminado.)
+**Primer uso:** toca ⚙️ y pega tu token gratuito de Hugging Face. Alternativa sin cuenta: elige AI Horde en ⚙️ (red comunitaria; con la clave anónima la cola puede pasar de 30 minutos). Token de Hugging Face (huggingface.co/settings/tokens); se guarda solo en tu dispositivo. (Pollinations ya exige pago, por eso no es el predeterminado.)
 El fondo se quita en el propio móvil (relleno del blanco exterior), sin servicios extra.
 
 ## 💻 Versión local con tus referencias (GPU)
