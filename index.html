@@ -64,8 +64,8 @@
   <h2 style="margin-top:0">Ajustes</h2>
   <label for="proveedor">Generador</label>
   <select id="proveedor" style="width:100%;padding:10px;font-size:1rem">
-    <option value="pollinations">Gratis, sin token (Pollinations)</option>
-    <option value="hf">Hugging Face (necesita token gratuito)</option>
+    <option value="hf">Hugging Face (token gratuito)</option>
+    <option value="pollinations">Pollinations (ahora de pago, no funciona)</option>
   </select>
   <label for="token">Token de Hugging Face (solo si eliges Hugging Face)</label>
   <input type="password" id="token" placeholder="hf_…" autocomplete="off">
@@ -88,7 +88,7 @@ const DEFAULTS = {
   modelo: "black-forest-labs/FLUX.1-schnell",
   estilo: "flat vector illustration, pop art sticker style, thick black outline, flat colors with simple soft shading, clean cartoon look, single object, centered, plain pure white background, no shadow",
   tolerancia: 30,
-  proveedor: "pollinations",
+  proveedor: "hf",
 };
 const TRADUCCION = {
   naranja:"orange", zanahoria:"carrot", tomate:"tomato", aguacate:"avocado", "brócoli":"broccoli", brocoli:"broccoli",
